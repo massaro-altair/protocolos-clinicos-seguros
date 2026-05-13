@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocolos Clínicos Seguros</title>
+    <!-- Importa o PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        /* DESIGN MINIMALISTA E UX MÉDICA */
+        :root { --bg: #f8fafc; --primary: #0f172a; --accent: #2563eb; }
+        body { 
+            font-family: 'Inter', system-ui, sans-serif; 
+            background: var(--bg); margin: 0; display: flex; 
+            height: 100vh; overflow: hidden; 
+            user-select: none; /* Bloqueia seleção de texto na interface */
+        }
+        
+        /* GUARDRAIL 1: Bloqueia a impressão física e PDF do navegador via CSS */
+        @media print { 
+            html, body { display: none !important; } 
+        }
+
+        /* ESTRUTURA */
+        #sidebar { 
+            width: 300px; background: white; border-right: 1px solid #e2e8f0; 
+            display: flex; flex-direction: column; 
+        }
+        #search-container { padding: 16px; border-bottom: 1px solid #e2e8f0; }
+        #search-input { 
+            width: 100%; padding: 12px; border: 1px solid #cbd5e1; 
+            border-radius: 6px; outline: none; font-size: 15px; 
+            box-sizing: border-box;
+        }
+        #search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        #protocol-list { flex: 1; overflow-y: auto; list-style: none; padding: 0; margin: 0; }
+        .protocol-item { 
+            padding: 16px; cursor: pointer; border-bottom: 1px solid #f1f5f9; 
+            transition: background 0.2s; font-weight: 500; color: var(--primary);
+        }
+        .protocol-item:hover { background: #f0fdf4; color: #166534; }
+
+        #viewer-container { 
+            flex: 1; overflow: auto; display: flex; 
+            justify-content: center; align-items: flex-start; 
+            padding: 24px; background: #cbd5e1; 
+        }
+        
+        /* GUARDRAIL 2: O Canvas bloqueia eventos de ponteiro para evitar o arrasto da imagem gerada */
+        #pdf-render { 
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); 
+            pointer-events: none; max-width: 100%; height: auto;
+        }
+        
+        .loader { display: none; margin-top: 20vh; font-weight: bold; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <div id="search-container">
+            <input type="text" id="search-input" placeholder="Buscar condição (ex: Cefaleia)..." autocomplete="off">
+        </div>
+        <ul id="protocol-list"></ul>
+    </div>
+
+    <div id="viewer-container">
+        <div id="loader" class="loader">Carregando protocolo seguro...</div>
+        <canvas id="pdf-render"></canvas>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // ==========================================
+        // GUARDRAILS DE SEGURANÇA
+        // ==========================================
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        document.addEventListener('keydown', e => {
+            if (
+                (e.ctrlKey && e.key.toLowerCase() === 'p') || 
+                (e.ctrlKey && e.key.toLowerCase() === 's') || 
+                (e.ctrlKey && e.key.toLowerCase() === 'c') || 
+                (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') || 
+                e.key === 'F12' 
+            ) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        });
+
+        // ==========================================
+        // LÓGICA DE BUSCA RÁPIDA (MOCK)
+        // ==========================================
+        const protocolosIdx = [
+            { id: "hash_01", titulo: "Cefaleia Aguda" },
+            { id: "hash_02", titulo: "Diarreia Crônica" },
+            { id: "hash_03", titulo: "Crise Hipertensiva" },
+            { id: "hash_04", titulo: "Dengue - Protocolo MS" },
+            { id: "hash_05", titulo: "Asma Brônquica" }
+        ];
+
+        const listEl = document.getElementById('protocol-list');
+        const searchInput = document.getElementById('search-input');
+
+        function renderList(filtro = "") {
+            listEl.innerHTML = "";
+            const filtrados = protocolosIdx.filter(p => 
+                p.titulo.toLowerCase().includes(filtro.toLowerCase())
+            );
+            filtrados.forEach(p => {
+                const li = document.createElement('li');
+                li.className = 'protocol-item';
+                li.innerText = p.titulo;
+                li.onclick = () => loadSecurePdf(p.id);
+                listEl.appendChild(li);
+            });
+        }
+
+        searchInput.addEventListener('input', (e) => renderList(e.target.value));
+        renderList();
+
+        // ==========================================
+        // RENDERIZAÇÃO EM CANVAS (DATA LEAK PREVENTION)
+        // ==========================================
+        async function loadSecurePdf(protocoloId) {
+            const canvas = document.getElementById('pdf-render');
+            const ctx = canvas.getContext('2d');
+            const loader = document.getElementById('loader');
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.width = 0; canvas.height = 0;
+            loader.style.display = 'block';
+
+            try {
+                // Em produção, isso seria a rota do seu backend seguro (ex: /api/proxy/pdf/{protocoloId})
+                const url = 'sample.pdf';
+                
+                // Carrega o PDF via PDF.js (o arquivo vai pra memória e não pro disco)
+                const loadingTask = pdfjsLib.getDocument(url);
+                const pdf = await loadingTask.promise;
+                
+                // Pega a página 1 (se a prancha tiver mais páginas, seria um loop)
+                const page = await pdf.getPage(1);
+                
+                // Escala de alta resolução (2.0) para telas clínicas Retina/4K
+                const viewport = page.getViewport({ scale: 2.0 });
+                
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                
+                const renderContext = {
+                    canvasContext: ctx,
+                    viewport: viewport
+                };
+                
+                // Desenha os pixels no Canvas
+                await page.render(renderContext).promise;
+                
+                loader.style.display = 'none';
+
+            } catch (error) {
+                console.error("Erro ao processar o protocolo", error);
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

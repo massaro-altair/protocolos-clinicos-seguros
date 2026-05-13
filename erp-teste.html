@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP Telemedicina - Tela de Atendimento</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: #e2e8f0; margin: 0; display: flex; height: 100vh; 
+        }
+        #menu-lateral { 
+            width: 250px; background: #1e293b; color: white; padding: 20px; 
+            display: flex; flex-direction: column; gap: 15px;
+        }
+        .menu-item { padding: 10px; border-radius: 4px; cursor: pointer; }
+        .menu-item.ativo { background: #3b82f6; font-weight: bold; }
+        .menu-item:hover:not(.ativo) { background: #334155; }
+        
+        #conteudo { flex: 1; display: flex; flex-direction: column; }
+        #header { background: white; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10; }
+        
+        #paciente-info { 
+            margin-top: 15px; padding: 15px; background: #f8fafc; 
+            border-left: 4px solid #3b82f6; border-radius: 4px;
+        }
+        
+        #iframe-container { flex: 1; padding: 20px; display: flex; flex-direction: column; }
+        
+        /* ESTILO DO IFRAME DE INTEGRAÇÃO */
+        iframe { 
+            flex: 1; width: 100%; border: none; border-radius: 8px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); background: white; 
+        }
+    </style>
+</head>
+<body>
+    <div id="menu-lateral">
+        <h2 style="margin-top: 0; color: #60a5fa;">⚕️ ERP MedSys</h2>
+        <div class="menu-item">📝 Prontuário Eletrônico</div>
+        <div class="menu-item">💊 Prescrições</div>
+        <div class="menu-item ativo">📚 Protocolos Clínicos</div>
+        <div class="menu-item">📅 Agendamentos</div>
+    </div>
+    
+    <div id="conteudo">
+        <div id="header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="margin: 0; color: #0f172a;">Consulta em Andamento</h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-weight: bold; color: #334155;">Dr. Silva</span>
+                    <div style="width: 40px; height: 40px; background: #cbd5e1; border-radius: 50%; display: flex; align-items: center; justify-content: center;">👨‍⚕️</div>
+                </div>
+            </div>
+            <div id="paciente-info">
+                <strong>Paciente:</strong> João das Neves &nbsp;|&nbsp; 
+                <strong>Idade:</strong> 45 anos &nbsp;|&nbsp; 
+                <strong>Queixa Principal:</strong> Dores de cabeça fortes e rigidez na nuca há 2 dias.
+            </div>
+        </div>
+        
+        <div id="iframe-container">
+            <p style="margin: 0 0 10px 0; color: #64748b; font-size: 14px;">
+                Módulo Externo: Protocolos Seguros Antigravity (Rodando via Iframe)
+            </p>
+            
+            <!-- INTEGRAÇÃO DO VISUALIZADOR SEGURO -->
+            <iframe 
+                src="index.html" 
+                sandbox="allow-scripts allow-same-origin"
+                title="Consulta de Protocolos Clínicos">
+            </iframe>
+        </div>
+    </div>
+</body>
+</html>
